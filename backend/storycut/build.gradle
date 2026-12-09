@@ -68,6 +68,11 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// bootJar 하나만 생성 (Dockerfile COPY build/libs/*.jar 가 하나의 파일만 잡도록)
+tasks.named('jar') {
+	enabled = false
+}
+
 tasks.named('test') {
 	useJUnitPlatform()
 }

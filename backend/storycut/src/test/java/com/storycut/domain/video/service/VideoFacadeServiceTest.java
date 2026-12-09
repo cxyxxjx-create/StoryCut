@@ -20,6 +20,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -48,12 +49,11 @@ class VideoFacadeServiceTest {
         // Video 엔티티 초기화 (실제 엔티티 구조에 맞춤)
         mockVideo = Video.builder()
                 .memberId(memberId)
-                .videoName("테스트 비디오")
-                .videoUrl("https://example.com/video.mp4")
-                .thumbnail("https://example.com/thumbnail.jpg")
+                .videoTitle("테스트 비디오")
                 .originalVideoId(originalVideoId)
                 .isBlur(false)
                 .build();
+        mockVideo.completeUpload("https://example.com/video.mp4", "https://example.com/thumbnail.jpg");
         
         // Reflection을 통해 ID 설정 (ID는 생성자에서 설정할 수 없음)
         try {
@@ -68,7 +68,7 @@ class VideoFacadeServiceTest {
         mockVideoResponse = VideoResponse.builder()
                 .videoId(videoId)
                 .memberId(memberId)
-                .videoName("테스트 비디오")
+                .videoTitle("테스트 비디오")
                 .videoUrl("https://example.com/video.mp4")
                 .thumbnail("https://example.com/thumbnail.jpg")
                 .originalVideoId(originalVideoId)
@@ -79,8 +79,6 @@ class VideoFacadeServiceTest {
         // VideoUploadRequest 객체 초기화 (실제 DTO 구조에 맞춤)
         mockUploadRequest = new VideoUploadRequest(
                 "테스트 비디오",
-                "https://example.com/video.mp4",
-                "https://example.com/thumbnail.jpg",
                 originalVideoId,
                 false
         );
@@ -91,18 +89,14 @@ class VideoFacadeServiceTest {
     void uploadVideo_Success() {
         // Given
         when(videoDetailService.saveVideo(any(Video.class))).thenReturn(mockVideo);
-        when(videoDetailService.mapToResponse(any(Video.class))).thenReturn(mockVideoResponse);
         
         // When
-        VideoResponse result = videoFacadeService.uploadVideo(memberId, mockUploadRequest);
+        Long result = videoFacadeService.uploadVideo(memberId, mockUploadRequest);
         
         // Then
-        assertNotNull(result);
-        assertEquals(videoId, result.getVideoId());
-        assertEquals(memberId, result.getMemberId());
-        assertEquals("테스트 비디오", result.getVideoName());
-        verify(videoDetailService, times(1)).saveVideo(any(Video.class));
-        verify(videoDetailService, times(1)).mapToResponse(any(Video.class));
+        assertEquals(videoId, result);
+        verify(videoDetailService, times(1)).saveVideo(argThat(v ->
+                memberId.equals(v.getMemberId()) && "테스트 비디오".equals(v.getVideoTitle())));
     }
     
     @Test
@@ -118,7 +112,7 @@ class VideoFacadeServiceTest {
         // Then
         assertNotNull(result);
         assertEquals(videoId, result.getVideoId());
-        assertEquals("테스트 비디오", result.getVideoName());
+        assertEquals("테스트 비디오", result.getVideoTitle());
         verify(videoDetailService, times(1)).findVideoById(videoId);
         verify(videoDetailService, times(1)).mapToResponse(mockVideo);
     }
@@ -128,17 +122,17 @@ class VideoFacadeServiceTest {
     void getMemberVideos_Success() {
         // Given
         List<Video> videos = Collections.singletonList(mockVideo);
-        when(videoDetailService.findVideosByMemberId(memberId)).thenReturn(videos);
+        when(videoDetailService.findVideosByMemberId(memberId, true)).thenReturn(videos);
         when(videoDetailService.mapToResponse(mockVideo)).thenReturn(mockVideoResponse);
         
         // When
-        List<VideoResponse> result = videoFacadeService.getMemberVideos(memberId);
+        List<VideoResponse> result = videoFacadeService.getMemberVideos(memberId, true);
         
         // Then
         assertNotNull(result);
         assertEquals(1, result.size());
         assertEquals(videoId, result.get(0).getVideoId());
-        verify(videoDetailService, times(1)).findVideosByMemberId(memberId);
+        verify(videoDetailService, times(1)).findVideosByMemberId(memberId, true);
         verify(videoDetailService, times(1)).mapToResponse(mockVideo);
     }
     
@@ -148,21 +142,19 @@ class VideoFacadeServiceTest {
         // Given
         Video editedVideo1 = Video.builder()
                 .memberId(memberId)
-                .videoName("편집 비디오 1")
-                .videoUrl("https://example.com/edited1.mp4")
-                .thumbnail("https://example.com/thumbnail1.jpg")
+                .videoTitle("편집 비디오 1")
                 .originalVideoId(originalVideoId)
                 .isBlur(false)
                 .build();
+        editedVideo1.completeUpload("https://example.com/edited1.mp4", "https://example.com/thumbnail1.jpg");
         
         Video editedVideo2 = Video.builder()
                 .memberId(memberId)
-                .videoName("편집 비디오 2")
-                .videoUrl("https://example.com/edited2.mp4")
-                .thumbnail("https://example.com/thumbnail2.jpg")
+                .videoTitle("편집 비디오 2")
                 .originalVideoId(originalVideoId)
                 .isBlur(true)
                 .build();
+        editedVideo2.completeUpload("https://example.com/edited2.mp4", "https://example.com/thumbnail2.jpg");
         
         // Reflection을 통해 ID 설정
         try {
@@ -179,7 +171,7 @@ class VideoFacadeServiceTest {
         VideoResponse editedResponse1 = VideoResponse.builder()
                 .videoId(101L)
                 .memberId(memberId)
-                .videoName("편집 비디오 1")
+                .videoTitle("편집 비디오 1")
                 .videoUrl("https://example.com/edited1.mp4")
                 .thumbnail("https://example.com/thumbnail1.jpg")
                 .originalVideoId(originalVideoId)
@@ -190,7 +182,7 @@ class VideoFacadeServiceTest {
         VideoResponse editedResponse2 = VideoResponse.builder()
                 .videoId(102L)
                 .memberId(memberId)
-                .videoName("편집 비디오 2")
+                .videoTitle("편집 비디오 2")
                 .videoUrl("https://example.com/edited2.mp4")
                 .thumbnail("https://example.com/thumbnail2.jpg")
                 .originalVideoId(originalVideoId)
@@ -209,8 +201,8 @@ class VideoFacadeServiceTest {
         // Then
         assertNotNull(result);
         assertEquals(2, result.size());
-        assertEquals("편집 비디오 1", result.get(0).getVideoName());
-        assertEquals("편집 비디오 2", result.get(1).getVideoName());
+        assertEquals("편집 비디오 1", result.get(0).getVideoTitle());
+        assertEquals("편집 비디오 2", result.get(1).getVideoTitle());
         verify(videoDetailService, times(1)).findVideoById(originalVideoId);
         verify(videoDetailService, times(1)).findVideosByOriginalVideoId(originalVideoId);
         verify(videoDetailService, times(1)).mapToResponse(editedVideo1);
@@ -247,15 +239,15 @@ class VideoFacadeServiceTest {
     @DisplayName("회원이 비디오가 없을 때 빈 목록 반환 테스트")
     void getMemberVideos_NoVideos_ReturnsEmptyList() {
         // Given
-        when(videoDetailService.findVideosByMemberId(memberId)).thenReturn(Collections.emptyList());
+        when(videoDetailService.findVideosByMemberId(memberId, true)).thenReturn(Collections.emptyList());
         
         // When
-        List<VideoResponse> result = videoFacadeService.getMemberVideos(memberId);
+        List<VideoResponse> result = videoFacadeService.getMemberVideos(memberId, true);
         
         // Then
         assertNotNull(result);
         assertTrue(result.isEmpty());
-        verify(videoDetailService, times(1)).findVideosByMemberId(memberId);
+        verify(videoDetailService, times(1)).findVideosByMemberId(memberId, true);
         verify(videoDetailService, never()).mapToResponse(any(Video.class));
     }
     

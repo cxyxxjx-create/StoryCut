@@ -1,5 +1,6 @@
 package com.storycut.domain.room.service;
 
+import com.storycut.domain.mediachat.service.ChatMessageService;
 import com.storycut.domain.room.dto.request.RoomCreateRequest;
 import com.storycut.domain.room.dto.request.RoomUpdateRequest;
 import com.storycut.domain.room.dto.response.RoomMemberResponse;
@@ -36,6 +37,9 @@ class RoomFacadeServiceTest {
 
     @Mock
     private RoomInviteService roomInviteService;
+
+    @Mock
+    private ChatMessageService chatMessageService;
 
     @InjectMocks
     private RoomFacadeService roomFacadeService;
@@ -117,7 +121,7 @@ class RoomFacadeServiceTest {
     void createRoom_Success() {
         // Given
         when(roomDetailService.createRoom(eq(memberId), any(RoomCreateRequest.class))).thenReturn(mockRoom);
-        when(roomDetailService.mapToResponse(any(Room.class), anyInt())).thenReturn(mockRoomResponse);
+        when(roomDetailService.mapToResponse(anyLong(), any(Room.class), anyInt())).thenReturn(mockRoomResponse);
         
         // When
         RoomResponse result = roomFacadeService.createRoom(memberId, mockCreateRequest);
@@ -137,7 +141,7 @@ class RoomFacadeServiceTest {
         List<Room> rooms = Collections.singletonList(mockRoom);
         when(roomDetailService.findRoomsByMemberId(memberId)).thenReturn(rooms);
         when(roomMemberService.countMembersByRoomId(roomId)).thenReturn(1);
-        when(roomDetailService.mapToResponse(any(Room.class), anyInt())).thenReturn(mockRoomResponse);
+        when(roomDetailService.mapToResponse(anyLong(), any(Room.class), anyInt())).thenReturn(mockRoomResponse);
         
         // When
         List<RoomResponse> result = roomFacadeService.getMyRooms(memberId);
@@ -156,7 +160,7 @@ class RoomFacadeServiceTest {
         // Given
         when(roomDetailService.findRoomByIdAndHostId(roomId, memberId)).thenReturn(mockRoom);
         when(roomMemberService.countMembersByRoomId(roomId)).thenReturn(1);
-        when(roomDetailService.mapToResponse(mockRoom, 1)).thenReturn(mockRoomResponse);
+        when(roomDetailService.mapToResponse(memberId, mockRoom, 1)).thenReturn(mockRoomResponse);
 
         // When
         RoomResponse result = roomFacadeService.updateRoom(memberId, roomId, mockUpdateRequest);
@@ -165,7 +169,7 @@ class RoomFacadeServiceTest {
         assertNotNull(result);
         verify(roomDetailService, times(1)).findRoomByIdAndHostId(roomId, memberId);
         verify(roomMemberService, times(1)).countMembersByRoomId(roomId);
-        verify(roomDetailService, times(1)).mapToResponse(mockRoom, 1);
+        verify(roomDetailService, times(1)).mapToResponse(memberId, mockRoom, 1);
 
         // 내부 도메인 객체 update 호출은 실제 객체에 대한 상태 변화이므로 verify 불가.
         // 필요 시, Room을 spy로 만들어 updateRoom 호출 여부 확인 가능.
@@ -226,7 +230,7 @@ class RoomFacadeServiceTest {
         when(roomDetailService.validatePassword(mockRoom, password)).thenReturn(true);
         when(roomMemberService.isMemberExists(roomId, memberId)).thenReturn(false);
         when(roomMemberService.countMembersByRoomId(roomId)).thenReturn(2); // 입장 후 2명
-        when(roomDetailService.mapToResponse(any(Room.class), anyInt())).thenReturn(mockRoomResponse);
+        when(roomDetailService.mapToResponse(anyLong(), any(Room.class), anyInt())).thenReturn(mockRoomResponse);
         
         // When
         RoomResponse result = roomFacadeService.enterRoom(memberId, roomId, password);
@@ -349,10 +353,10 @@ class RoomFacadeServiceTest {
         // Given
         when(roomDetailService.findRoomById(roomId)).thenReturn(mockRoom);
         when(roomMemberService.countMembersByRoomId(roomId)).thenReturn(1);
-        when(roomDetailService.mapToResponse(any(Room.class), anyInt())).thenReturn(mockRoomResponse);
+        when(roomDetailService.mapToResponse(anyLong(), any(Room.class), anyInt())).thenReturn(mockRoomResponse);
         
         // When
-        RoomResponse result = roomFacadeService.getRoomDetail(roomId);
+        RoomResponse result = roomFacadeService.getRoomDetail(memberId, roomId);
         
         // Then
         assertNotNull(result);
